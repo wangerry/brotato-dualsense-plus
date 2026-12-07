@@ -44,23 +44,35 @@ windows: $(BUILD_DIR)
 	$(WIN_CXX) $(WIN_NATIVE_OBJ) $(WIN_HID_OBJ) $(WIN_HAPTICS_OBJ) -o $(WIN_TARGET) $(WIN_LDFLAGS)
 	@echo "=== Windows DLL built: $(WIN_TARGET) ==="
 
-# ---- macOS (native, self-contained hidapi) ----
-MAC_CC       = gcc
+# ---- macOS (Universal arm64 + x86_64, self-contained hidapi + CoreAudio 4ch) ----
+MAC_CC       = clang
+MAC_CXX      = clang++
 MACOSX_DEPLOYMENT_TARGET ?= 11.0
-MAC_CFLAGS   = -O2 -Wall -std=c11 -fPIC \
+MAC_ARCHS    = -arch arm64 -arch x86_64
+MAC_CFLAGS   = -O2 -Wall -std=c11 -fPIC $(MAC_ARCHS) \
                -mmacosx-version-min=$(MACOSX_DEPLOYMENT_TARGET) \
                -DGDN_EXPORT="__attribute__((visibility(\"default\")))" \
                -I$(GODOT_HEADERS) -I$(HIDAPI_DIR)/hidapi -I$(HIDAPI_DIR)/mac
-MAC_HID_C    = $(HIDAPI_DIR)/mac/hid.c
-MAC_LDFLAGS  = -shared -Wl,-install_name,@rpath/libds5_native.dylib \
+MAC_CXXFLAGS = -O2 -Wall -std=c++14 -ObjC++ -fobjc-arc -fPIC $(MAC_ARCHS) \
+               -mmacosx-version-min=$(MACOSX_DEPLOYMENT_TARGET)
+MAC_HAPTICS_MM  = $(SRC_DIR)/ds5_haptics_mac.mm
+MAC_HID_C       = $(HIDAPI_DIR)/mac/hid.c
+MAC_NATIVE_OBJ  = $(BUILD_DIR)/ds5_native.mac.o
+MAC_HID_OBJ     = $(BUILD_DIR)/hid.mac.o
+MAC_HAPTICS_OBJ = $(BUILD_DIR)/ds5_haptics_mac.o
+MAC_LDFLAGS  = -shared $(MAC_ARCHS) -Wl,-install_name,@rpath/libds5_native.dylib \
                -mmacosx-version-min=$(MACOSX_DEPLOYMENT_TARGET) \
-               -framework IOKit -framework CoreFoundation \
-               -framework CoreAudio -framework AudioToolbox -lpthread
+               -framework Foundation -framework IOKit -framework CoreFoundation \
+               -framework CoreAudio -framework AudioToolbox -framework AudioUnit \
+               -lc++ -lpthread
 MAC_TARGET   = $(BUILD_DIR)/libds5_native.dylib
 
 macos: $(BUILD_DIR)
-	$(MAC_CC) $(MAC_CFLAGS) $(SRC_C) $(MAC_HID_C) -o $(MAC_TARGET) $(MAC_LDFLAGS)
-	@echo "=== macOS dylib built: $(MAC_TARGET) ==="
+	$(MAC_CC) $(MAC_CFLAGS) -c $(SRC_C) -o $(MAC_NATIVE_OBJ)
+	$(MAC_CC) $(MAC_CFLAGS) -c $(MAC_HID_C) -o $(MAC_HID_OBJ)
+	$(MAC_CXX) $(MAC_CXXFLAGS) -c $(MAC_HAPTICS_MM) -o $(MAC_HAPTICS_OBJ)
+	$(MAC_CXX) $(MAC_NATIVE_OBJ) $(MAC_HID_OBJ) $(MAC_HAPTICS_OBJ) -o $(MAC_TARGET) $(MAC_LDFLAGS)
+	@echo "=== macOS Universal dylib built: $(MAC_TARGET) ==="
 
 # ---- Linux (native, for Steam Deck / desktop Linux) ----
 LINUX_CC       = gcc

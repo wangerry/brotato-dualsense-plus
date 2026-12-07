@@ -156,7 +156,7 @@
           "advanced_haptics_enabled": {
             "type": "boolean",
             "title": "DualSense 高级触觉 / DualSense advanced haptics",
-            "description": "Windows 有线 DualSense 使用独立四声道精细触觉，支持多手柄 / Use per-controller four-channel high-definition haptics on wired Windows DualSense controllers.",
+            "description": "Windows / macOS 有线 DualSense 使用独立四声道精细触觉 / Use four-channel high-definition haptics on wired Windows and macOS DualSense controllers.",
             "default": true
           },
           "speaker_enabled": {

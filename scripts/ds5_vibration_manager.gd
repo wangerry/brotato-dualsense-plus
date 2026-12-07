@@ -607,7 +607,7 @@ func _diag_check_native():
 
 
 func _try_open_advanced_haptics() -> void:
-	if not _advanced_haptics_enabled or OS.get_name() != "Windows":
+	if not _advanced_haptics_enabled or not (OS.get_name() in ["Windows", "OSX"]):
 		return
 	var nat = _get_native()
 	if nat == null or not nat.has_method("ds5_haptics_open"):
@@ -1839,7 +1839,7 @@ func stop_all_vibration():
 
 
 func _play_advanced_haptic(pattern: int, intensity: float, device_id: int, player_index: int, position) -> bool:
-	if not _advanced_haptics_enabled or OS.get_name() != "Windows":
+	if not _advanced_haptics_enabled or not (OS.get_name() in ["Windows", "OSX"]):
 		return false
 	if not _is_dualsense_device(device_id):
 		return false
